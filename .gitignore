@@ -3,6 +3,8 @@ dist
 build
 coverage
 .env
+.env.*
+!.env.example
 .DS_Store
 .idea
 *.log

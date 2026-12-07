@@ -4,14 +4,11 @@ import { supabase } from '../lib/supabaseClient';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-	const [session, setSession] = useState(undefined); // undefined = loading
+	const [session, setSession] = useState(undefined);
 	const [isAdmin, setIsAdmin] = useState(false);
 
 	const fetchProfile = useCallback(async userId => {
-		if (!userId) {
-			setIsAdmin(false);
-			return;
-		}
+		if (!userId) { setIsAdmin(false); return; }
 		const { data } = await supabase.from('profiles').select('is_admin').eq('id', userId).single();
 		setIsAdmin(data?.is_admin ?? false);
 	}, []);
@@ -21,14 +18,10 @@ export function AuthProvider({ children }) {
 			setSession(session);
 			fetchProfile(session?.user?.id ?? null);
 		});
-
-		const {
-			data: { subscription },
-		} = supabase.auth.onAuthStateChange((_event, session) => {
+		const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
 			setSession(session);
 			fetchProfile(session?.user?.id ?? null);
 		});
-
 		return () => subscription.unsubscribe();
 	}, [fetchProfile]);
 
@@ -37,12 +30,25 @@ export function AuthProvider({ children }) {
 		if (error) throw error;
 	}
 
+	async function signUp(email, password) {
+		const { error } = await supabase.auth.signUp({ email, password });
+		if (error) throw error;
+	}
+
+	async function sendMagicLink(email) {
+		const { error } = await supabase.auth.signInWithOtp({
+			email,
+			options: { emailRedirectTo: window.location.origin },
+		});
+		if (error) throw error;
+	}
+
 	async function logout() {
 		await supabase.auth.signOut();
 	}
 
 	return (
-		<AuthContext.Provider value={{ session, user: session?.user ?? null, isAdmin, login, logout }}>
+		<AuthContext.Provider value={{ session, user: session?.user ?? null, isAdmin, login, signUp, sendMagicLink, logout }}>
 			{children}
 		</AuthContext.Provider>
 	);
